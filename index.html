@@ -72,6 +72,20 @@ ul.list{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:8px}
 .row.next{border:2px solid var(--green)}
 .row.bye{min-height:48px;background:transparent;border-style:dashed}
 .empty{text-align:center;color:var(--mute);padding:24px}
+.lv{display:block;padding:12px 16px 14px;text-align:center}
+.lv .clk{font:600 16px Inter,sans-serif;color:var(--navy)}.lv .left{color:#5b6773;font-weight:500}
+.bar{height:6px;border-radius:3px;background:#e3e8ec;margin:9px 0 8px;overflow:hidden}.bar b{display:block;height:100%;background:var(--green);border-radius:3px;transition:width .6s}
+.lv .dd{font-size:13px;color:#33404d}.lv .lp{font-size:13px;color:#5b6773;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bump{display:inline-block;animation:bump .7s ease}@keyframes bump{30%{transform:scale(1.45)}}
+#party{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,34,68,.93);color:#fff;text-align:center;padding:24px;animation:pin .25s ease both;cursor:pointer}
+#party[hidden]{display:none}#party.out{animation:pout .4s ease both}
+#party canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#party .pt{position:relative;max-width:520px}
+#party b{display:block;font:700 clamp(54px,17vw,120px)/.95 Oswald,Impact,sans-serif;color:var(--green);animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+#party .ps{font:700 clamp(26px,8vw,40px) Oswald,sans-serif;margin-top:14px;font-variant-numeric:tabular-nums}
+#party p{font-size:15px;color:#c9d2da;margin:10px 0 0}
+@keyframes pin{from{opacity:0}}@keyframes pout{to{opacity:0}}@keyframes pop{from{transform:scale(.3);opacity:0}}
+@media(prefers-reduced-motion:reduce){#party,#party b,.bump{animation:none}}
 footer{font-size:13px;color:var(--mute);text-align:center;padding:8px 0 32px}
 @media(prefers-reduced-motion:no-preference){.row{animation:in .3s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
@@ -89,6 +103,7 @@ footer{font-size:13px;color:var(--mute);text-align:center;padding:8px 0 32px}
   </div></nav>
   <ul class="list" id="list" role="tabpanel"></ul>
 </main>
+<div id="party" hidden role="alert"><canvas id="cf"></canvas><div class="pt"><b id="pt"></b><div class="ps" id="ps"></div><p id="pp"></p></div></div>
 <footer class="wrap">Unofficial fan tracker. Not affiliated with the NFL or the Seahawks.<br>Times shown in your time zone. Scores last updated <span id="upd">–</span>.</footer>
 <script>
 {
@@ -133,7 +148,8 @@ function renderNext(g){
   if(!g){el.className='ticket nostub';el.innerHTML='<div class="lab"><span>Season</span></div><p class="stub msg">Regular season complete.</p>';return}
   el.className='ticket';
   const L=live[g.week],fin=played(g),sc=fin?g:L;
-  const mid=sc?`<div class="sc"><span class="${sc.us>sc.them?'lead':''}">${esc(sc.us)}</span><i>–</i><span class="${sc.them>sc.us?'lead':''}">${esc(sc.them)}</span></div>`:`<div class="vs">${g.home?'vs':'at'}</div>`;
+  const bp=L?.bump||'';if(L)L.bump='';
+  const mid=sc?`<div class="sc"><span class="${sc.us>sc.them?'lead':''}${bp==='us'?' bump':''}">${esc(sc.us)}</span><i>–</i><span class="${sc.them>sc.us?'lead':''}${bp==='them'?' bump':''}">${esc(sc.them)}</span></div>`:`<div class="vs">${g.home?'vs':'at'}</div>`;
   const tag=fin?'Final':L?'Live':'Next game';
   el.innerHTML=`<div class="lab"><span>${tag} · Week ${esc(g.week)}</span><span>${esc(g.note||'')}</span></div>
   <div class="face"><div class="team"><div class="code">SEA</div><small>Seattle</small></div>${mid}
@@ -142,7 +158,8 @@ function renderNext(g){
   <div class="stub" id="cd"></div>`;
   const cd=$('cd');
   if(fin){cd.className='stub msg';cd.textContent=(g.us>g.them?'Seattle wins':g.us<g.them?'Seattle loses':'Tie')+(g.ot?' in overtime':'');return}
-  if(L){cd.className='stub msg';cd.innerHTML=`<span class="dot"></span>${esc(L.detail)}`;return}
+  if(L){cd.className='stub lv';cd.innerHTML=`<div class="clk"><span class="dot"></span>${esc(L.detail)} <span class="left">· ${esc(L.left)}</span></div>
+    <div class="bar"><b style="width:${L.pct}%"></b></div>${L.dd?`<div class="dd">${esc(L.dd)}</div>`:''}${L.lp?`<div class="lp">Last play: ${esc(L.lp)}</div>`:''}`;return}
   if(!g.kickoff){cd.className='stub msg';cd.textContent='Kickoff time to be announced';return}
   const k=new Date(g.kickoff).getTime();
   const tick=()=>{let s=Math.floor((k-Date.now())/1000);
@@ -150,6 +167,27 @@ function renderNext(g){
     const p=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
     cd.innerHTML=p.map((v,i)=>`<div><div class="big">${String(v).padStart(2,'0')}</div><span>${['days','hrs','min','sec'][i]}</span></div>`).join('')};
   tick();timer=setInterval(tick,1000);
+}
+
+const prev={};
+const scoreWord=d=>d>=6?'TOUCHDOWN!':d===3?'FIELD GOAL!':d===2?'TWO POINTS!':d===1?'EXTRA POINT!':'SEATTLE SCORES!';
+let partyT,raf;
+function party(title,line,sub){
+  const el=$('party');clearTimeout(partyT);cancelAnimationFrame(raf);
+  $('pt').textContent=title;$('ps').textContent=line;$('pp').textContent=sub?String(sub).slice(0,160):'';
+  el.hidden=false;el.classList.remove('out');
+  const end=()=>{el.classList.add('out');partyT=setTimeout(()=>{el.hidden=true;cancelAnimationFrame(raf)},400)};
+  el.onclick=end;partyT=setTimeout(end,2600);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('cf'),x=c.getContext('2d'),dpr=devicePixelRatio||1,W=c.width=innerWidth*dpr,H=c.height=innerHeight*dpr;
+  const cols=['#69BE28','#ffffff','#A5ACAF','#3fa0ff','#69BE28'];
+  const R=Math.random,sz=()=>({w:(7+R()*9)*dpr,h:(5+R()*6)*dpr,r:R()*6,vr:(R()-.5)*.3,s:R()*6});
+  const ps=[...Array.from({length:90},(_,i)=>({x:W/2+(R()-.5)*W*.2,y:H*.5,vx:(R()-.5)*W*.035,vy:-(R()*.03+.01)*H,c:cols[i%5],...sz()})),
+    ...Array.from({length:200},(_,i)=>({x:R()*W,y:-R()*H*2.2,vx:(R()-.5)*2*dpr,vy:(R()*.004+.004)*H,c:cols[i%5],...sz()}))];
+  const step=()=>{x.clearRect(0,0,W,H);for(const p of ps){p.vy=Math.min(p.vy+H*.0006,H*.012);p.vx*=.97;p.s+=.05;p.x+=p.vx+Math.sin(p.s)*dpr;p.y+=p.vy;p.r+=p.vr;
+    x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2)));x.restore()}
+    raf=requestAnimationFrame(step)};
+  step();
 }
 
 async function checkLive(){
@@ -165,8 +203,19 @@ async function checkLive(){
     const cs=ev.competitions[0].competitors,me=cs.find(c=>c.team.abbreviation==='SEA'),them=cs.find(c=>c!==me);
     const st=ev.status?.type||{},us=parseInt(me.score,10),th=parseInt(them?.score,10);
     if(!Number.isFinite(us)||!Number.isFinite(th)||st.state==='pre')return;
-    if(st.state==='post'){delete live[g.week];g.us=us;g.them=th;if((ev.status.period||0)>4)g.ot=true;render();return}
-    live[g.week]={us,them:th,detail:st.shortDetail||'In progress'};renderNext(ticketGame());
+    const was=prev[g.week];prev[g.week]={us,them:th};
+    const lp=ev.competitions[0].situation?.lastPlay,mine=lp&&lp.scoreValue>0&&String(lp.team?.id)===String(me.team.id)?lp.text:'';
+    const line=`SEA ${us} – ${th} ${them?.team?.abbreviation||''}`;
+    if(st.state==='post'){delete live[g.week];g.us=us;g.them=th;if((ev.status.period||0)>4)g.ot=true;render();
+      if(was&&us>th)party('SEATTLE WINS!',line,mine);else if(was&&us>was.us)party(scoreWord(us-was.us),line,mine);return}
+    const per=ev.status.period||1,clk=Math.max(0,ev.status.clock||0),half=st.name==='STATUS_HALFTIME';
+    const left=half?1800:per>4?clk:(4-per)*900+clk;
+    const leftTxt=per>4?'Overtime':half?'≈ 30 min left':left>=60?`≈ ${Math.round(left/60)} min left`:'Under a minute left';
+    const sit=ev.competitions[0].situation||{};
+    live[g.week]={us,them:th,detail:st.shortDetail||'In progress',left:leftTxt,pct:per>4?100:Math.round((3600-left)/36),
+      dd:sit.downDistanceText||'',lp:sit.lastPlay?.text||'',bump:was&&th>was.them?'them':was&&us>was.us?'us':''};
+    renderNext(ticketGame());
+    if(was&&us>was.us)party(scoreWord(us-was.us),line,mine);
   }catch(e){}
 }
 
@@ -174,7 +223,9 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
   view=b.dataset.v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t===b));render()}));
 
 fetch('games.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
-  games=d.games||[];$('upd').textContent=d.updated?dOnly.format(new Date(d.updated+'T00:00:00Z')):'–';render();checkLive();setInterval(checkLive,30e3);
+  games=d.games||[];$('upd').textContent=d.updated?dOnly.format(new Date(d.updated+'T00:00:00Z')):'–';render();
+  const loop=async()=>{await checkLive();setTimeout(loop,Object.keys(live).length?15e3:30e3)};loop();
+  if(location.hash==='#demo')setTimeout(()=>party('TOUCHDOWN!','SEA 43 – 10 DAL','Demo: this is what fans see when Seattle scores'),600);
 }).catch(()=>{$('next').innerHTML='<div class="lab"><span>Next game</span></div><p class="stub msg">Could not load the schedule. Pull to refresh.</p>'});
 }
 </script>
