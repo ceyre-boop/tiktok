@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seattle 2026 Game Tracker</title>
+<meta name="claude:search" content="A mobile-first Seattle football schedule tracker for the 2026 season. Shows the next matchup with a live countdown, the season record, upcoming games with dates and TV, and past results with scores. Navy and green scoreboard style, like a stadium ticket and team schedule card.">
+<meta name="theme-color" content="#002244">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: game-day fan, quick and confident
+   IDEA: a stadium ticket stub for the next game, a pocket schedule card below
+   PICTURE: the next-game ticket, big team codes facing off with a countdown
+   COLOUR and TYPE: Seattle navy field, action green accent, wolf grey; Oswald + Inter
+   LAYOUT: single mobile column, max 560px, navy hero band then tabbed list */
+:root{color-scheme:light dark;
+  --navy:#002244;--green:#69BE28;--grey:#A5ACAF;--red:#d8443a;
+  --bg:light-dark(#eef1f4,#06111f);--card:light-dark(#fff,#0d1d33);--ink:light-dark(#0b1a2c,#e8edf2);
+  --mute:light-dark(#5b6773,#93a0ad);--line:light-dark(#dde2e7,#1b2d45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+h1,h2,.big,.tab,.code,.score{font-family:Oswald,Impact,sans-serif;letter-spacing:.01em}
+header.hero{background:var(--navy);color:#fff;padding:20px 0 28px;
+  background-image:radial-gradient(120% 80% at 100% 0,rgba(105,190,40,.22),transparent 60%)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font-size:22px;margin:0;font-weight:700}
+.rec{font-size:15px;color:var(--grey)}.rec b{font-family:Oswald,sans-serif;font-size:22px;color:#fff;margin-left:6px}
+.form{display:flex;gap:4px;margin:10px 0 18px}
+.form i{flex:1;max-width:24px;height:6px;border-radius:3px;background:var(--grey);opacity:.5}
+.form i.w{background:var(--green);opacity:1}.form i.l{background:var(--red);opacity:1}
+.ticket{position:relative;background:#fff;color:#0b1a2c;border-radius:16px;overflow:hidden;
+  box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.ticket .lab{background:var(--green);color:var(--navy);font:600 13px Inter,sans-serif;padding:8px 16px;display:flex;justify-content:space-between}
+.face{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:22px 12px 14px;text-align:center}
+.team .code{font-size:clamp(44px,15vw,64px);line-height:1;font-weight:700;color:var(--navy)}
+.team.opp .code{color:#33404d}
+.team small{display:block;font-size:13px;color:#5b6773;margin-top:4px}
+.vs{font:600 14px Inter,sans-serif;color:#5b6773;padding:0 6px}
+.meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:14px;color:#33404d;padding:0 12px 14px;text-align:center}
+.stub{border-top:2px dashed #cfd6dc;display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:12px 8px 14px}
+.stub .big{font-size:28px;font-weight:700;color:var(--navy);line-height:1;font-variant-numeric:tabular-nums}
+.stub span{font-size:12px;color:#5b6773}
+.stub.msg{display:block;font:600 16px Inter,sans-serif;color:var(--navy)}
+.stub{position:relative}
+.stub::before,.stub::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--navy)}
+.stub::before{left:-11px}.stub::after{right:-11px}
+nav.tabs{position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 0 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tab{appearance:none;border:0;background:none;color:var(--mute);font-size:17px;font-weight:500;min-height:44px;border-radius:9px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--navy);color:#fff}
+:root[data-theme=dark] .tab[aria-selected=true]{background:var(--green);color:var(--navy)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tab[aria-selected=true]{background:var(--green);color:var(--navy)}}
+.tab:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+ul.list{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:64px}
+.wk{font:600 12px Inter,sans-serif;color:var(--mute);text-align:center;line-height:1.2}.wk b{display:block;font:700 20px Oswald,sans-serif;color:var(--ink)}
+.who{font-weight:600;line-height:1.3}.who em{font-style:normal;color:var(--mute);font-weight:500;margin-right:4px}
+.sub{font-size:13px;color:var(--mute)}
+.right{text-align:right;white-space:nowrap}
+.badge{display:inline-block;font:700 13px Inter,sans-serif;border-radius:6px;padding:2px 7px;margin-right:6px;color:#fff}
+.badge.w{background:#3f8f12}.badge.l{background:var(--red)}
+.score{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.when{font-weight:600}.tv{font-size:13px;color:var(--mute)}
+.row.next{border:2px solid var(--green)}
+.row.bye{min-height:48px;background:transparent;border-style:dashed}
+.empty{text-align:center;color:var(--mute);padding:24px}
+footer{font-size:13px;color:var(--mute);text-align:center;padding:8px 0 32px}
+@media(prefers-reduced-motion:no-preference){.row{animation:in .3s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="top"><h1>Seattle 2026</h1><div class="rec">Record<b id="rec">–</b></div></div>
+  <div class="form" id="form" aria-label="Results so far"></div>
+  <div id="next" class="ticket nostub"><div class="lab"><span>Next game</span></div><p class="stub msg">Loading schedule…</p></div>
+</div></header>
+<main class="wrap">
+  <nav class="tabs"><div class="seg" role="tablist">
+    <button class="tab" role="tab" id="t-up" aria-selected="true" data-v="up">Upcoming</button>
+    <button class="tab" role="tab" id="t-res" aria-selected="false" data-v="res">Results</button>
+  </div></nav>
+  <ul class="list" id="list" role="tabpanel"></ul>
+</main>
+<footer class="wrap">Unofficial fan tracker. Not affiliated with the NFL or the Seahawks.<br>Times shown in your time zone. Scores last updated <span id="upd">–</span>.</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dOnly=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+const dLong=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'});
+const tFmt=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+const played=g=>Number.isFinite(g.us)&&Number.isFinite(g.them);
+const dateTxt=g=>g.kickoff?dLong.format(new Date(g.kickoff)):g.date?dOnly.format(new Date(g.date+'T00:00:00Z')):'Date TBD';
+const timeTxt=g=>g.kickoff?tFmt.format(new Date(g.kickoff)):'Time TBD';
+const ha=g=>g.home?'vs':'@';
+let games=[],view='up',timer;
+
+function row(g,isNext){
+  if(g.bye)return `<li class="row bye"><div class="wk">Wk<b>${esc(g.week)}</b></div><div class="who">Bye week</div><div></div></li>`;
+  const left=`<div class="wk">Wk<b>${esc(g.week)}</b></div><div><div class="who"><em>${ha(g)}</em>${esc(g.opp)}</div><div class="sub">${esc(dateTxt(g))}${g.venue?' · '+esc(g.venue):''}</div></div>`;
+  if(played(g)){const w=g.us>g.them;
+    return `<li class="row">${left}<div class="right"><span class="badge ${w?'w':'l'}">${w?'W':'L'}</span><span class="score">${esc(g.us)}-${esc(g.them)}</span>${g.ot?'<div class="tv">OT</div>':''}</div></li>`}
+  return `<li class="row${isNext?' next':''}">${left}<div class="right"><div class="when">${esc(timeTxt(g))}</div><div class="tv">${esc(g.tv||'TV TBD')}</div></div></li>`;
+}
+
+function render(){
+  const real=games.filter(g=>!g.bye),done=real.filter(played),next=real.find(g=>!played(g));
+  const w=done.filter(g=>g.us>g.them).length;
+  $('rec').textContent=`${w}-${done.length-w}`;
+  $('form').innerHTML=real.map(g=>`<i class="${played(g)?(g.us>g.them?'w':'l'):''}" title="Week ${esc(g.week)}"></i>`).join('');
+  let list=view==='up'?games.filter(g=>g.bye?false:!played(g)):games.filter(g=>g.bye||played(g)).reverse();
+  if(view==='res'){const firstPlayed=list.findIndex(played);list=list.slice(firstPlayed<0?list.length:firstPlayed)}
+  $('list').innerHTML=list.length?list.map(g=>row(g,g===next)).join(''):`<li class="empty">${view==='up'?'Season complete.':'No results yet.'}</li>`;
+  renderNext(next);
+}
+
+function renderNext(g){
+  clearInterval(timer);
+  const el=$('next');
+  if(!g){el.className='ticket nostub';el.innerHTML='<div class="lab"><span>Season</span></div><p class="stub msg">Regular season complete.</p>';return}
+  el.className='ticket';
+  el.innerHTML=`<div class="lab"><span>Next game · Week ${esc(g.week)}</span><span>${esc(g.note||'')}</span></div>
+  <div class="face"><div class="team"><div class="code">SEA</div><small>Seattle</small></div><div class="vs">${g.home?'vs':'at'}</div>
+  <div class="team opp"><div class="code">${esc(g.abbr)}</div><small>${esc(g.opp)}</small></div></div>
+  <div class="meta"><span>${esc(dateTxt(g))}</span><span>${esc(timeTxt(g))}</span><span>${esc(g.tv||'TV TBD')}</span>${g.venue?`<span>${esc(g.venue)}</span>`:''}</div>
+  <div class="stub" id="cd"></div>`;
+  const cd=$('cd');
+  if(!g.kickoff){cd.className='stub msg';cd.textContent='Kickoff time to be announced';return}
+  const k=new Date(g.kickoff).getTime();
+  const tick=()=>{let s=Math.floor((k-Date.now())/1000);
+    if(s<=0){cd.className='stub msg';cd.textContent=s>-4*3600?'Game on now':'Final score coming soon';clearInterval(timer);return}
+    const p=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
+    cd.innerHTML=p.map((v,i)=>`<div><div class="big">${String(v).padStart(2,'0')}</div><span>${['days','hrs','min','sec'][i]}</span></div>`).join('')};
+  tick();timer=setInterval(tick,1000);
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  view=b.dataset.v;document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t===b));render()}));
+
+fetch('games.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  games=d.games||[];$('upd').textContent=d.updated?dOnly.format(new Date(d.updated+'T00:00:00Z')):'–';render();
+}).catch(()=>{$('next').innerHTML='<div class="lab"><span>Next game</span></div><p class="stub msg">Could not load the schedule. Pull to refresh.</p>'});
+}
+</script>
+</body>
+</html>
