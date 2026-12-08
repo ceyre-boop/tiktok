@@ -224,8 +224,15 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
 
 fetch('games.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
   games=d.games||[];$('upd').textContent=d.updated?dOnly.format(new Date(d.updated+'T00:00:00Z')):'–';render();
-  const loop=async()=>{await checkLive();setTimeout(loop,Object.keys(live).length?15e3:30e3)};loop();
-  if(location.hash==='#demo')setTimeout(()=>party('TOUCHDOWN!','SEA 43 – 10 DAL','Demo: this is what fans see when Seattle scores'),600);
+  const loop=async()=>{await checkLive();setTimeout(loop,Object.keys(live).length?15e3:30e3)};
+  checkLive().finally(()=>{setTimeout(loop,Object.keys(live).length?15e3:30e3);
+    if(location.hash==='#demo')return party('TOUCHDOWN!','SEA 43 – 10 DAL','Demo: this is what fans see when Seattle scores');
+    const g=ticketGame();if(!g)return party('WHAT A SEASON!','',`Final record ${$('rec').textContent}`);
+    const L=live[g.week],sc=played(g)?g:L,line=sc?`SEA ${sc.us} – ${sc.them} ${g.abbr}`:`${g.home?'vs':'at'} ${g.opp}`;
+    if(played(g))return party(g.us>g.them?'SEATTLE WINS!':'FINAL',line,'');
+    if(L)return party('GAME ON!',line,`${L.detail} · ${L.left}`);
+    party(g.date===today()?'GAME DAY!':"LET'S GO SEATTLE!",line,`Next game · ${dateTxt(g)}`);
+  });
 }).catch(()=>{$('next').innerHTML='<div class="lab"><span>Next game</span></div><p class="stub msg">Could not load the schedule. Pull to refresh.</p>'});
 }
 </script>

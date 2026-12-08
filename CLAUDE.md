@@ -10,7 +10,7 @@ No framework, no build step, no tests.
   - Record, next game and tabs are all computed from this file.
 - Live scores: on game day the page polls ESPN's public scoreboard API every 30s (`checkLive` in index.html)
   (15s while a game is live) and shows the score, clock, time left, down and last play on the ticket.
-  When Seattle's score goes up, a full-screen confetti celebration plays (`party`). Preview it with `/#demo`.
+  When Seattle's score goes up, a full-screen confetti celebration plays (`party`). Preview it with `/#demo`. Every page load also plays an intro version (Game on / Seattle wins / Game day).
   Confetti is skipped when the device has Reduce Motion on. A final from ESPN only lives in the viewer's browser; still add it to games.json.
 
 ## Run locally

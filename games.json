@@ -14,7 +14,7 @@
     {"week": 10, "date": "2026-11-15", "home": false, "opp": "Las Vegas Raiders",      "abbr": "LV",  "us": 21, "them": 13},
     {"week": 11, "bye": true},
     {"week": 12, "date": "2026-11-29", "home": false, "opp": "San Francisco 49ers",    "abbr": "SF",  "us": 17, "them": 20},
-    {"week": 13, "date": "2026-12-07", "kickoff": "2026-12-07T17:15:00-08:00", "home": true,  "opp": "Dallas Cowboys",        "abbr": "DAL", "tv": "ESPN", "venue": "Lumen Field", "note": "Monday Night Football"},
+    {"week": 13, "date": "2026-12-07", "kickoff": "2026-12-07T17:15:00-08:00", "home": true,  "opp": "Dallas Cowboys",        "abbr": "DAL", "us": 36, "them": 10, "tv": "ESPN", "venue": "Lumen Field", "note": "Monday Night Football"},
     {"week": 14, "date": "2026-12-13", "kickoff": "2026-12-13T13:25:00-08:00", "home": true,  "opp": "New York Giants",       "abbr": "NYG", "tv": "FOX",  "venue": "Lumen Field"},
     {"week": 15, "date": "2026-12-19", "kickoff": "2026-12-19T14:00:00-08:00", "home": false, "opp": "Philadelphia Eagles",   "abbr": "PHI", "tv": "FOX",  "venue": "Lincoln Financial Field"},
     {"week": 16, "date": "2026-12-25", "home": true,  "opp": "Los Angeles Rams",      "abbr": "LAR", "venue": "Lumen Field", "note": "Christmas night"},
