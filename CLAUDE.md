@@ -8,6 +8,8 @@ No framework, no build step, no tests.
   - Add `"us"` and `"them"` scores to a game to turn it into a result. Add `"ot": true` for overtime.
   - Set `"kickoff"` (ISO with a PT offset) once a time is announced. Bump `"updated"`.
   - Record, next game and tabs are all computed from this file.
+- Live scores: on game day the page polls ESPN's public scoreboard API every 30s (`checkLive` in index.html)
+  and shows the score on the ticket. A final from ESPN only lives in the viewer's browser; still add it to games.json.
 
 ## Run locally
 `bunx serve -l 4317 .` and open http://localhost:4317 (page fetches games.json, so file:// won't work).
